@@ -1,0 +1,62 @@
+# StackTracer
+
+This repository is for the `StackTracer` Flutter app, focused first on Android-side app framework detection.
+
+## Commands
+
+```bash
+flutter pub get
+flutter run
+flutter analyze
+```
+
+## Current scope
+
+Phase 1 is functionality-first:
+- Scan installed Android apps that have launcher activities
+- Inspect APK contents on-device
+- Detect `Flutter` and `React Native` using package fingerprints
+- Return raw signals from Android and classify them in Dart
+
+UI polish, caching, filtering, charts, and iOS detection are out of scope for the current phase.
+
+## Architecture
+
+Use a simple clean split under `lib/`:
+
+```text
+lib/
+  core/            Shared constants/utilities as needed
+  data/            Platform channel datasource + repository implementations
+  domain/          Entities, repository contracts, detector logic, use cases
+  presentation/    Minimal app shell and scan screen
+```
+
+### Detection flow
+
+1. Flutter triggers `scanInstalledApps` over a method channel.
+2. Android enumerates installed launchable apps, skips `StackTracer`, and opens each APK as a ZIP.
+3. Android returns matched file-entry signals such as:
+   - `libflutter.so`
+   - `flutter_assets/`
+   - `libreactnativejni.so`
+   - `index.android.bundle`
+4. Dart maps those signals into:
+   - framework
+   - confidence
+   - app summary shown in the scan screen
+
+## Android notes
+
+- Method channel name: `com.stacktracer/app_scanner`
+- Manifest must keep `QUERY_ALL_PACKAGES` because the app inspects installed packages
+- APK inspection should stay off the main thread
+- Prefer extending the native scanner with new fingerprints instead of hardcoding framework decisions in UI code
+
+## Working rules
+
+- Keep commits scoped by area, for example:
+  - `feat: app tracker android side`
+  - `feat: ui`
+- Use `apply_patch` for source edits
+- Prefer incremental architecture additions over dumping large unrelated features in one change
